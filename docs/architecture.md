@@ -77,6 +77,70 @@ explicitly names NestJS + Postgres + Prisma as the expected stack, and rolling o
 auth is part of what's being evaluated. Offloading it to Supabase Auth would remove a
 piece of the demonstrated backend work.
 
+## Python API (migration in progress)
+
+The API is being rewritten in **Python (FastAPI)** in `apps/api-py`, hosted on
+**Vercel Functions** at `api-py.data.bonadev.xyz`. This is a deliberate
+departure from the stack the task names (NestJS + Prisma) — the NestJS version
+stays the reference until the Python one reaches parity. Vercel's Hobby plan
+brings the API's hosting to $0, against ~$12/month for the EC2 instance; a cold
+start on the first request after idle is accepted. Functions run in `dub1`
+(Dublin), next to the Supabase project in eu-west-1, for the same latency
+reason the instance sits there.
+
+**Both APIs run side by side, and routes move one at a time.**
+
+- **Routing lives in the frontend.** The web's API client maps each route to a
+  base URL — `api-py` for moved routes, `api` for the rest. Moving or rolling
+  back a route is a one-line change and a web deploy. An edge proxy in front of
+  both was rejected: an extra hop and extra infrastructure for what a lookup
+  table already does.
+- **One cookie.** Both hosts sit under `.data.bonadev.xyz`, so the browser
+  sends the same session cookie to either, same-site.
+- **One session.** Until auth moves, Better Auth in NestJS issues sessions and
+  Python only reads them: the cookie is the session token plus its
+  base64 HMAC-SHA256 signature under `BETTER_AUTH_SECRET`
+  (`better-call`'s `signCookieValue`). Python checks the signature, looks the
+  token up in `session` and checks `expiresAt`, ignoring the `session_data`
+  cookie cache. Auth moves last, writing sessions and password hashes in Better
+  Auth's format so no one is signed out.
+- **One database, one schema owner.** Both APIs use the same Supabase
+  Postgres. Prisma keeps owning migrations until cutover; Python maps
+  SQLAlchemy models onto the existing tables and migrates nothing. At cutover
+  `alembic stamp` marks the current schema as Alembic's baseline and Prisma
+  goes.
+- **One contract.** Python reproduces NestJS's paths, JSON shapes, status codes
+  and error bodies exactly — the frontend must not notice which API answered.
+
+**Contract tests prove it.** Black-box HTTP tests (pytest + httpx) whose only
+input is `BASE_URL` run in CI as a matrix against both APIs, on a Postgres
+service container with Prisma's migrations applied. Fixtures seed through the
+Python models — which also catches a model drifting from the Prisma schema —
+and sign session cookies with a test secret, so tests don't depend on where
+sign-in lives; assertions are on HTTP responses only. Supabase Storage is a
+stub server in CI. Each slice first adds tests for its routes, written against
+NestJS's actual behaviour and marked `python_pending` on the Python leg, then
+the Python routes land and remove the marker; a route switches in the frontend
+only when its tests pass on both.
+
+**Python stack:** FastAPI, SQLAlchemy 2.0 async on asyncpg, Pydantic v2 with
+pydantic-settings, uv, ruff, pyright, pytest. Supabase's pooler in transaction
+mode keeps no prepared statements across transactions, so the engine uses
+`NullPool`, disables asyncpg's and SQLAlchemy's statement caches, and names
+prepared statements uniquely (`prepared_statement_name_func`). The app is plain
+ASGI built by `create_app()`, which Vercel finds through
+`[tool.vercel] entrypoint` — no Vercel-specific services (KV, Blob, Cron), so
+the hosting stays swappable. Supabase's free tier pauses an idle project, so a
+scheduled GitHub Actions workflow hits `/health`, which queries the database.
+
+At cutover `api.data.bonadev.xyz` moves to the Python project, the frontend's
+route table collapses to one base URL, and `apps/api` with its EC2 instance is
+removed. `packages/shared` keeps the zod schemas the forms use; response types
+come from FastAPI's OpenAPI schema instead. `apps/api-py` keeps its name after
+cutover: `git filter-repo
+--subdirectory-filter apps/api-py` can then split it out with its history at
+any time.
+
 ## Frontend framework: Vite SPA
 
 Considered and rejected:
@@ -174,6 +238,10 @@ size and skip extra build-orchestration config for a time-boxed project.
 
 - `apps/web` — frontend (Vite SPA)
 - `apps/api` — backend (NestJS)
+- `apps/api-py` — the same backend in Python, replacing `apps/api` route by
+  route (see Python API above). Not a pnpm workspace package: its dependencies
+  live in `pyproject.toml` and `uv.lock`, and pnpm skips a folder with no
+  `package.json`.
 - `packages/shared` — TS types/interfaces shared between both (DTOs, enums like
   `ShareMode`/role), and zod schemas used for validation on both sides: NestJS DTOs
   validate with the same schema the frontend uses for form validation, so the

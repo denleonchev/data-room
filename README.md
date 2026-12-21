@@ -37,6 +37,8 @@ See [docs/architecture.md](docs/architecture.md) for full rationale.
   `data.bonadev.xyz`
 - Backend: NestJS — Docker behind Caddy on AWS EC2 at
   `api.data.bonadev.xyz`, called directly (no proxy); infra in Terraform
+- Backend, in migration: FastAPI on Vercel Functions at
+  `api-py.data.bonadev.xyz`, taking over from NestJS route by route
 - Database: Postgres via Supabase
 - File storage: Supabase Storage
 - Auth: Better Auth (Google OAuth2 + email/password), httpOnly cross-subdomain
@@ -71,6 +73,9 @@ Full rationale lives in [docs/architecture.md](docs/architecture.md). Summary:
 - File storage: private Supabase bucket, object key = `fileId`, client uploads
   directly to Storage via backend-issued signed URLs, authorization stays in
   Postgres (no Supabase Storage RLS policies)
+- API being rewritten in Python (FastAPI on Vercel Functions, $0 hosting);
+  both APIs run side by side, the frontend routes each endpoint
+  to one of them, and contract tests run against both
 - Data model: one `node` table for folders and files, a Data Room being a folder
   without a parent; deletion is permanent and cascades down the subtree
 
