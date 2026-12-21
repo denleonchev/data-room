@@ -1,0 +1,8 @@
+{
+  "include": ["apps/api-py"],
+  "exclude": ["**/.venv", "**/node_modules"],
+  "executionEnvironments": [{ "root": "apps/api-py", "pythonVersion": "3.12" }],
+  "venvPath": "apps/api-py",
+  "venv": ".venv",
+  "typeCheckingMode": "strict"
+}

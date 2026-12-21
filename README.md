@@ -148,6 +148,19 @@ anything beyond `/health`. Apply the schema with
 
 `pnpm test` runs the unit tests; they need no database.
 
+### Python API (`apps/api-py`)
+
+Needs [uv](https://docs.astral.sh/uv/); it installs Python 3.12 if missing.
+
+```bash
+cd apps/api-py
+uv sync                                   # deps into .venv
+uv run uvicorn app.main:app --reload      # http://localhost:8000/health
+
+uv run ruff check . && uv run ruff format --check .
+uv run pyright
+```
+
 ## How it scales
 
 **Sharing already extends to per-user roles (viewer/editor) without remodeling.**
