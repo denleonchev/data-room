@@ -13,3 +13,6 @@ docs/task.md
 *.tfstate.*
 *.tfvars
 infra/*.tfplan
+.venv/
+__pycache__/
+.ruff_cache/
