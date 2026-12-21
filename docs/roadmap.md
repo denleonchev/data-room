@@ -267,3 +267,81 @@ README sync in [#58](https://github.com/denleonchev/data-room/pull/58).
 
 Search and filter by file name across the Data Room; file versioning on name
 conflicts. Both are opt-in extras from the task — not started before S8 is done.
+
+---
+
+## Python API migration (S10–S18)
+
+The API is being rewritten in FastAPI, running beside NestJS until it reaches
+parity — why and how in [architecture.md](architecture.md#python-api-migration-in-progress).
+These slices add no user-facing features: each moves a group of routes, and a
+user must not notice it happened.
+
+```mermaid
+flowchart LR
+    S10["S10 · scaffold"] --> S11["S11 · public shares"]
+    S11 --> S12["S12 · session + /me"]
+    S12 --> S13["S13 · nodes read"]
+    S13 --> S14["S14 · nodes write"]
+    S14 --> S15["S15 · files"]
+    S15 --> S16["S16 · shares"]
+    S16 --> S17["S17 · auth"]
+    S17 --> S18["S18 · cutover"]
+```
+
+Easiest first, auth last. Public shares need no session, so they teach the
+stack on real routes before the cookie check lands; auth moves only once NestJS
+serves nothing else, so two sign-in implementations never run at once.
+
+Each route-moving slice (S11–S17) lands as:
+
+1. **contract tests** — the slice's routes, written against NestJS's actual
+   responses, edge cases included; marked `python_pending` on the Python leg.
+2. **python** — the routes in `apps/api-py`, with unit tests for any logic;
+   removes the marker, so the tests pass on both APIs.
+3. **switch** — the routes pointed at `api-py` in the web's route table,
+   checked by hand in production. Rollback is the same one-line change.
+
+- **Done when** (each slice): its routes are served by `api-py` in production
+  and the contract matrix is green on both legs.
+- Scope `api` (`auth` for S17).
+
+### S10 · Python API scaffold
+
+`apps/api-py` serves `/health` from Vercel at `api-py.data.bonadev.xyz`, CI
+checks it, and a contract test runs against both APIs. Nothing else changes.
+
+1. **docs** — this section, architecture.md, the Stack summaries.
+2. **scaffold** — FastAPI with `create_app()`, settings from env, the async
+   engine set up for the pooler, CORS, `/health` running `SELECT 1` (503 when
+   the database is down), a local Dockerfile.
+3. **ci** — ruff, pyright and unit tests for `apps/api-py`; the contract matrix
+   (`nest`, `python`) on a Postgres service container.
+4. **deploy** — Vercel project rooted at `apps/api-py` in `dub1`, the
+   `api-py.data.bonadev.xyz` domain, a scheduled keepalive on `/health`.
+
+- **Done when:** `/health` answers 200 from production through the pooler
+  without prepared-statement errors.
+- Tracked as [#74](https://github.com/denleonchev/data-room/issues/74).
+
+### S11–S18
+
+- **S11 · Public shares** — `GET /s/:token` and its `nodes`, `breadcrumb` and
+  `download-url` routes. Brings the web's route table and the Storage stub.
+- **S12 · Session + `/me`** — reading Better Auth's cookie in Python,
+  `GET /me`. First switched on its own in production: a wrong signature check
+  fails loudly and rolls back in one line.
+- **S13 · Nodes read** — `GET /data-room`, `/nodes`, `/nodes/child-stats`,
+  `/nodes/:id/breadcrumb`, `/nodes/:id/subtree-stats`, and the access rules
+  they share.
+- **S14 · Nodes write** — `POST /folders`, `PATCH /nodes/:id`,
+  `DELETE /nodes/:id`.
+- **S15 · Files** — `POST /files/upload-url`, `POST /files/:id/complete`,
+  `GET /files/:id/download-url`.
+- **S16 · Shares** — `POST`/`GET`/`DELETE /shares`, `GET /shares/shared-with-me`.
+- **S17 · Auth** — `/api/auth/*`: email/password, Google OAuth, sign-out,
+  sessions and password hashes in Better Auth's format; the rate-limit question
+  settled for serverless.
+- **S18 · Cutover** — `api.data.bonadev.xyz` moved to the Python project, the
+  route table collapsed, `alembic stamp` as the baseline, `apps/api`, Prisma and
+  the EC2 instance removed.

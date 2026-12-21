@@ -9,6 +9,10 @@ Rules below take precedence.
   `data.bonadev.xyz`. Backend: NestJS on AWS EC2 with Docker + Caddy
   (eu-west-1, Terraform in `infra/`), `api.data.bonadev.xyz` —
   frontend calls it directly, no proxy.
+- Backend migration in progress: FastAPI in `apps/api-py` on Vercel Functions
+  (`dub1`), `api-py.data.bonadev.xyz`, running beside NestJS and taking over
+  route by route until cutover. Python: uv, SQLAlchemy 2.0 async + asyncpg,
+  Pydantic v2, ruff, pyright, pytest; Prisma owns the schema until cutover.
 - DB + file storage: Supabase (Postgres + Storage).
 - Auth: Better Auth (not Passport), Google OAuth2 + email/password, httpOnly
   cross-subdomain cookie session (`.data.bonadev.xyz`, same-site not cross-site)
