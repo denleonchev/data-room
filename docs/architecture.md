@@ -126,9 +126,8 @@ only when its tests pass on both.
 **Python stack:** FastAPI, SQLAlchemy 2.0 async on asyncpg, Pydantic v2 with
 pydantic-settings, uv, ruff, pyright, pytest. Supabase's pooler in transaction
 mode keeps no prepared statements across transactions, so the engine uses
-`NullPool`, disables asyncpg's and SQLAlchemy's statement caches, and names
-prepared statements uniquely (`prepared_statement_name_func`). The app is plain
-ASGI built by `create_app()`, which Vercel finds through
+`NullPool` and disables asyncpg's and SQLAlchemy's statement caches. The app
+is plain ASGI built by `create_app()`, which Vercel finds through
 `[tool.vercel] entrypoint` — no Vercel-specific services (KV, Blob, Cron), so
 the hosting stays swappable. Supabase's free tier pauses an idle project, so a
 scheduled GitHub Actions workflow hits `/health`, which queries the database.
