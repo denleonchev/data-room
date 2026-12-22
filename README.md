@@ -160,6 +160,7 @@ uv run uvicorn app.main:app --reload      # http://localhost:8000/health
 
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
+uv run pytest
 ```
 
 ## How it scales
