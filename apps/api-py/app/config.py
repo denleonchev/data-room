@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str
+    cors_origin: str
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]
