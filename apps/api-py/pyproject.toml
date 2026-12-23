@@ -30,5 +30,5 @@ line-length = 88
 select = ["E", "F", "I", "UP", "B", "ASYNC", "SIM"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests/unit"]
 pythonpath = ["."]

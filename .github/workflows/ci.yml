@@ -49,3 +49,83 @@ jobs:
       - run: uv run pyright
 
       - run: uv run pytest
+
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [nest, python]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s
+          --health-retries 15
+    env:
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      BASE_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @data-room/api exec prisma migrate deploy
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api-py/uv.lock
+
+      - run: uv sync --frozen
+        working-directory: apps/api-py
+
+      - name: Start NestJS
+        if: matrix.backend == 'nest'
+        env:
+          PORT: 4000
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          CORS_ORIGIN: http://localhost:5173
+          BETTER_AUTH_SECRET: contract-tests-secret-at-least-32-chars
+          BETTER_AUTH_URL: http://localhost:4000
+          SUPABASE_URL: http://localhost:54321
+          SUPABASE_SERVICE_ROLE_KEY: contract-tests
+          SUPABASE_STORAGE_BUCKET: contract-tests
+        run: |
+          pnpm --filter @data-room/shared build
+          pnpm --filter @data-room/api build
+          nohup node apps/api/dist/main > api.log 2>&1 &
+
+      - name: Start Python
+        if: matrix.backend == 'python'
+        working-directory: apps/api-py
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres
+          CORS_ORIGIN: http://localhost:5173
+        run: nohup uv run uvicorn app.main:app --port 4000 > ../../api.log 2>&1 &
+
+      - name: Wait for /health
+        run: |
+          for _ in $(seq 30); do
+            curl -sf "$BASE_URL/health" && exit 0
+            sleep 1
+          done
+          cat api.log
+          exit 1
+
+      - run: uv run pytest tests/contract
+        working-directory: apps/api-py
+
+      - if: failure()
+        run: cat api.log

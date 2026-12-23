@@ -34,7 +34,7 @@ def create_app() -> FastAPI:
         response_model=Health,
         responses={503: {"description": "The database is unreachable"}},
     )
-    async def health(  # pyright: ignore[reportUnusedFunction]
+    async def check_health(  # pyright: ignore[reportUnusedFunction]
         session: SessionDep,
     ) -> Health | JSONResponse:
         try:
