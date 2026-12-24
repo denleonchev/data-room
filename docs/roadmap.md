@@ -279,28 +279,24 @@ user must not notice it happened.
 
 ```mermaid
 flowchart LR
-    S10["S10 · scaffold"] --> S11["S11 · public shares"]
-    S11 --> S12["S12 · session + /me"]
-    S12 --> S13["S13 · nodes read"]
-    S13 --> S14["S14 · nodes write"]
-    S14 --> S15["S15 · files"]
-    S15 --> S16["S16 · shares"]
+    S10["S10 · scaffold"] --> S11["S11 · session + /me"]
+    S11 --> S12["S12 · nodes read"]
+    S12 --> S13["S13 · nodes write"]
+    S13 --> S14["S14 · files"]
+    S14 --> S15["S15 · shares"]
+    S15 --> S16["S16 · public shares"]
     S16 --> S17["S17 · auth"]
     S17 --> S18["S18 · cutover"]
 ```
 
-Easiest first, auth last. Public shares need no session, so they teach the
-stack on real routes before the cookie check lands; auth moves only once NestJS
-serves nothing else, so two sign-in implementations never run at once.
+In the order a user meets the routes, so each slice is checked by hand on the
+screens the previous one already moved; auth moves last, once NestJS serves
+nothing else, so two sign-in implementations never run at once.
 
-Each route-moving slice (S11–S17) lands as:
-
-1. **contract tests** — the slice's routes, written against NestJS's actual
-   responses, edge cases included; marked `python_pending` on the Python leg.
-2. **python** — the routes in `apps/api-py`, with unit tests for any logic;
-   removes the marker, so the tests pass on both APIs.
-3. **switch** — the routes pointed at `api-py` in the web's route table,
-   checked by hand in production. Rollback is the same one-line change.
+Each route-moving slice (S11–S17) lands one route per PR: its contract tests,
+written against NestJS's actual responses with edge cases included, the route
+in `apps/api-py`, and its entry in the web's route table pointed at `api-py`,
+checked by hand in production. Rollback is the same one-line change.
 
 - **Done when** (each slice): its routes are served by `api-py` in production
   and the contract matrix is green on both legs.
@@ -326,19 +322,19 @@ checks it, and a contract test runs against both APIs. Nothing else changes.
 
 ### S11–S18
 
-- **S11 · Public shares** — `GET /s/:token` and its `nodes`, `breadcrumb` and
-  `download-url` routes. Brings the web's route table and the Storage stub.
-- **S12 · Session + `/me`** — reading Better Auth's cookie in Python,
-  `GET /me`. First switched on its own in production: a wrong signature check
-  fails loudly and rolls back in one line.
-- **S13 · Nodes read** — `GET /data-room`, `/nodes`, `/nodes/child-stats`,
+- **S11 · Session + `/me`** — reading Better Auth's cookie in Python,
+  `GET /me`. Brings the web's route table. A wrong signature check fails loudly
+  and rolls back in one line.
+- **S12 · Nodes read** — `GET /data-room`, `/nodes`, `/nodes/child-stats`,
   `/nodes/:id/breadcrumb`, `/nodes/:id/subtree-stats`, and the access rules
   they share.
-- **S14 · Nodes write** — `POST /folders`, `PATCH /nodes/:id`,
+- **S13 · Nodes write** — `POST /folders`, `PATCH /nodes/:id`,
   `DELETE /nodes/:id`.
-- **S15 · Files** — `POST /files/upload-url`, `POST /files/:id/complete`,
-  `GET /files/:id/download-url`.
-- **S16 · Shares** — `POST`/`GET`/`DELETE /shares`, `GET /shares/shared-with-me`.
+- **S14 · Files** — `POST /files/upload-url`, `POST /files/:id/complete`,
+  `GET /files/:id/download-url`. Brings the Storage client, stubbed in CI.
+- **S15 · Shares** — `POST`/`GET`/`DELETE /shares`, `GET /shares/shared-with-me`.
+- **S16 · Public shares** — `GET /s/:token` and its `nodes`, `breadcrumb` and
+  `download-url` routes.
 - **S17 · Auth** — `/api/auth/*`: email/password, Google OAuth, sign-out,
   sessions and password hashes in Better Auth's format; the rate-limit question
   settled for serverless.
