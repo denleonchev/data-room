@@ -8,6 +8,8 @@ diligence. Full-stack app: NestJS + Postgres/Prisma backend, React frontend.
 - Frontend: https://data.bonadev.xyz
 - Backend API: https://api.data.bonadev.xyz — health check:
   [`/health`](https://api.data.bonadev.xyz/health)
+- Python API (migration in progress): https://api-py.data.bonadev.xyz —
+  [`/health`](https://api-py.data.bonadev.xyz/health)
 
 ## Architecture
 
