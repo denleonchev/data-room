@@ -118,8 +118,8 @@ service container with Prisma's migrations applied. Fixtures seed through the
 Python models — which also catches a model drifting from the Prisma schema —
 and sign session cookies with a test secret, so tests don't depend on where
 sign-in lives; assertions are on HTTP responses only. Supabase Storage is a
-stub server in CI. A route's tests, written against NestJS's actual
-behaviour, land with its Python version, and it switches in the frontend only
+stub server in CI. A route's tests are written against NestJS's actual
+behaviour before its Python version, and it switches in the frontend only
 when they pass on both.
 
 **Python stack:** FastAPI, SQLAlchemy 2.0 async on asyncpg, Pydantic v2 with

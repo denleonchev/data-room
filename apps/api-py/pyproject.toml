@@ -12,7 +12,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "factory-boy>=3.3.3",
     "httpx2>=2.18.1",
+    "psycopg[binary]>=3.3.11",
     "pyright",
     "pytest>=9.2.0",
     "ruff",
@@ -33,3 +35,4 @@ select = ["E", "F", "I", "UP", "B", "ASYNC", "SIM"]
 testpaths = ["tests/unit"]
 pythonpath = ["."]
 addopts = ["--import-mode=importlib"]
+markers = ["python_pending: not served by the Python API yet"]

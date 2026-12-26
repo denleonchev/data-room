@@ -293,10 +293,15 @@ In the order a user meets the routes, so each slice is checked by hand on the
 screens the previous one already moved; auth moves last, once NestJS serves
 nothing else, so two sign-in implementations never run at once.
 
-Each route-moving slice (S11–S17) lands one route per PR: its contract tests,
-written against NestJS's actual responses with edge cases included, the route
-in `apps/api-py`, and its entry in the web's route table pointed at `api-py`,
-checked by hand in production. Rollback is the same one-line change.
+Each route-moving slice (S11–S17) moves its routes one at a time:
+
+1. **contract tests** — written against NestJS's actual responses, edge cases
+   included; marked `python_pending`, so the Python leg skips them.
+2. **python** — the route in `apps/api-py`, removing the marker, so the tests
+   pass on both APIs. A small route may share a PR with its tests.
+3. **switch** — the route pointed at `api-py` in the web's route table once
+   it's deployed, checked by hand in production. Rollback is the same one-line
+   change.
 
 - **Done when** (each slice): its routes are served by `api-py` in production
   and the contract matrix is green on both legs.
