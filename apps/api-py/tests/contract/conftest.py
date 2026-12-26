@@ -6,7 +6,7 @@ import pytest
 
 
 @pytest.fixture(scope="session")
-def api() -> Iterator[httpx2.Client]:
+def api_client() -> Iterator[httpx2.Client]:
     base_url = os.environ.get("BASE_URL")
     if not base_url:
         pytest.exit("BASE_URL is not set: point it at a running API", returncode=2)
