@@ -1,12 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SessionUser } from "@data-room/shared";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { getApiUrl } from "@/lib/api-url";
 
 export const sessionQueryKey = ["me"] as const;
 
 async function fetchSession(): Promise<SessionUser | null> {
-  const res = await fetch(`${API_URL}/me`, { credentials: "include" });
+  const res = await fetch(getApiUrl("/me"), { credentials: "include" });
   // Signed out is an answer, not a failure — anything else is a real error.
   if (res.status === 401) return null;
   if (!res.ok) throw new Error(`Could not load session: ${res.status}`);
