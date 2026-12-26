@@ -11,8 +11,7 @@ import type {
   ListNodesResponse,
   NodeDto,
 } from "@data-room/shared";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { getApiUrl } from "@/lib/api-url";
 
 export type MutationResult = { ok: true } | { ok: false; error: string };
 
@@ -32,7 +31,7 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(getApiUrl(path), {
     credentials: "include",
     headers: init?.body ? { "Content-Type": "application/json" } : undefined,
     ...init,
