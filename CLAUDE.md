@@ -50,6 +50,12 @@ list (here) or README summary needs a one-line edit to match.
 
 - Never commit, push, or open a PR unless explicitly told to. Leave finished work
   in the working tree and say it's ready. Branches may be created freely.
+- `apps/api-py` layers: one package per domain, router → service → repository,
+  classes wired with `Depends`. Only repositories query the database; only
+  routers know about HTTP and build DTOs; services raise domain errors.
+- `apps/api-py` type names: database models are bare nouns (`Node`), everything
+  crossing HTTP is `…Dto`, named as in `apps/api`: `NodeDto`, `list[NodeDto]`,
+  `CreateFolderDto`, `ListNodesQueryDto`.
 - Commits: feat|fix|refactor|chore|docs(scope): imperative
 - Scopes: api, web, infra, auth, nodes, uploads, sharing
 - Branches: type/short-description
