@@ -1,0 +1,2 @@
+class DatabaseUnreachableError(Exception):
+    pass
