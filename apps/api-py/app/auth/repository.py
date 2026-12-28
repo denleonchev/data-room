@@ -2,8 +2,8 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
+from app.auth.models import User, UserSession
 from app.db import SessionDep
-from app.models import User, UserSession
 
 
 class AuthRepository:

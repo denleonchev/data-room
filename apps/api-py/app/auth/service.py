@@ -6,9 +6,9 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.auth.errors import UnauthorizedError
+from app.auth.models import User
 from app.auth.repository import AuthRepository
 from app.config import settings
-from app.models import User
 
 
 def verify_session_token(signed_token: str) -> str | None:

@@ -4,7 +4,7 @@ from datetime import timedelta
 from factory.alchemy import SQLAlchemyModelFactory
 from factory.declarations import LazyAttribute, LazyFunction, SubFactory
 
-from app.models import User, UserSession
+from app.auth.models import User, UserSession
 from tests.contract.common.factories.base import db_session, generate_id, get_utc_now
 
 
