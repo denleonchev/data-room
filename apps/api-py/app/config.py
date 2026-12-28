@@ -6,6 +6,7 @@ class Settings(BaseSettings):
 
     database_url: str
     cors_origin: str
+    better_auth_secret: str
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]
