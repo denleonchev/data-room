@@ -4,7 +4,14 @@ import hmac
 import os
 from urllib.parse import quote
 
+import httpx2
+
+from app.auth.models import User
+from tests.contract.common.factories.users import UserSessionFactory
+
 SESSION_COOKIE_NAME = "better-auth.session_token"
+
+UNAUTHORIZED = {"statusCode": 401, "message": "Unauthorized"}
 
 
 def sign_session_token(token: str, secret: str) -> str:
@@ -14,3 +21,17 @@ def sign_session_token(token: str, secret: str) -> str:
 
 def build_session_cookie(token: str) -> str:
     return sign_session_token(token, os.environ["BETTER_AUTH_SECRET"])
+
+
+def build_session_headers(user: User) -> dict[str, str]:
+    session = UserSessionFactory(user=user)
+    return {"Cookie": f"{SESSION_COOKIE_NAME}={build_session_cookie(session.token)}"}
+
+
+def get_as_user(
+    api_client: httpx2.Client,
+    user: User,
+    path: str,
+    params: dict[str, str] | None = None,
+) -> httpx2.Response:
+    return api_client.get(path, params=params, headers=build_session_headers(user))
