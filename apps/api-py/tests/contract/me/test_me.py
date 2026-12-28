@@ -6,11 +6,10 @@ from tests.contract.common.factories.base import get_utc_now
 from tests.contract.common.factories.users import UserSessionFactory
 from tests.contract.common.helpers import (
     SESSION_COOKIE_NAME,
+    UNAUTHORIZED,
     build_session_cookie,
     sign_session_token,
 )
-
-UNAUTHORIZED = {"statusCode": 401, "message": "Unauthorized"}
 
 
 def get_me(api_client: httpx2.Client, session_cookie: str | None) -> httpx2.Response:
