@@ -1,7 +1,6 @@
 from datetime import timedelta
 
 import httpx2
-import pytest
 
 from tests.contract.common.factories.base import get_utc_now
 from tests.contract.common.factories.users import UserSessionFactory
@@ -10,8 +9,6 @@ from tests.contract.common.helpers import (
     build_session_cookie,
     sign_session_token,
 )
-
-pytestmark = pytest.mark.python_pending
 
 UNAUTHORIZED = {"statusCode": 401, "message": "Unauthorized"}
 
