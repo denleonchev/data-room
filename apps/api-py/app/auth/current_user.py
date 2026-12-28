@@ -5,8 +5,8 @@ from urllib.parse import unquote
 from fastapi import Depends, Request
 
 from app.auth.errors import UnauthorizedError
+from app.auth.models import User
 from app.auth.service import AuthService
-from app.models import User
 
 SESSION_COOKIE_NAME = "better-auth.session_token"
 SECURE_SESSION_COOKIE_NAME = f"__Secure-{SESSION_COOKIE_NAME}"

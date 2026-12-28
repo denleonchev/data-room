@@ -1,11 +1,9 @@
 from datetime import datetime
 
 from sqlalchemy import ForeignKey
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-
-class Base(DeclarativeBase):
-    pass
+from app.base import Base
 
 
 class User(Base):
@@ -26,7 +24,7 @@ class UserSession(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     token: Mapped[str]
     expires_at: Mapped[datetime] = mapped_column("expiresAt")
-    user_id: Mapped[str] = mapped_column("userId", ForeignKey("user.id"))
+    user_id: Mapped[str] = mapped_column("userId", ForeignKey(User.id))
     created_at: Mapped[datetime] = mapped_column("createdAt")
     updated_at: Mapped[datetime] = mapped_column("updatedAt")
 

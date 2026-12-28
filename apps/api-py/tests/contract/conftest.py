@@ -5,7 +5,6 @@ import httpx2
 import pytest
 from sqlalchemy import create_engine, text
 
-from app.models import Base
 from tests.contract.common.factories.base import db_session
 
 
@@ -29,7 +28,7 @@ def connect_factories_to_test_database() -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def truncate_tables() -> Iterator[None]:
     yield
-    table_names = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
-    db_session.execute(text(f"TRUNCATE {table_names} CASCADE"))
+    # Every seeded table references user, so CASCADE empties them all.
+    db_session.execute(text('TRUNCATE "user" CASCADE'))
     db_session.commit()
     db_session.remove()
