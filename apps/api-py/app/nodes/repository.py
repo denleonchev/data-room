@@ -44,6 +44,10 @@ class NodeRepository:
         self.db_session.add(node)
         await self.db_session.commit()
 
+    async def rename_node(self, node: Node, name: str) -> None:
+        node.name = name
+        await self.db_session.commit()
+
     async def find_children(self, parent_id: str) -> Sequence[Node]:
         children = await self.db_session.scalars(
             select(Node)

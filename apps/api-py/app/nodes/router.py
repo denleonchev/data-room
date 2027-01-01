@@ -11,6 +11,7 @@ from app.nodes.schemas import (
     ListNodesResponseDto,
     NodeDto,
     SubtreeStatsDto,
+    UpdateNodeDto,
 )
 from app.nodes.service import NodeService
 
@@ -76,3 +77,14 @@ async def create_folder(
 ) -> NodeDto:
     folder = await node_service.create_folder(current_user, body.parent_id, body.name)
     return NodeDto.model_validate(folder)
+
+
+@router.patch("/nodes/{node_id}")
+async def update_node(
+    node_id: str,
+    body: UpdateNodeDto,
+    current_user: CurrentUser,
+    node_service: Annotated[NodeService, Depends()],
+) -> NodeDto:
+    node = await node_service.rename_node(current_user, node_id, body.name)
+    return NodeDto.model_validate(node)

@@ -46,3 +46,17 @@ def post_as_user(
     api_client: httpx2.Client, user: User, path: str, body: dict[str, str]
 ) -> httpx2.Response:
     return api_client.post(path, json=body, headers=build_session_headers(user))
+
+
+def patch_as_user(
+    api_client: httpx2.Client, user: User, path: str, body: dict[str, str]
+) -> httpx2.Response:
+    return api_client.patch(path, json=body, headers=build_session_headers(user))
+
+
+def build_name_conflict(name: str) -> dict[str, int | str]:
+    return {
+        "statusCode": 409,
+        "message": f'A file or folder named "{name}" already exists here',
+        "error": "NodeNameConflictError",
+    }

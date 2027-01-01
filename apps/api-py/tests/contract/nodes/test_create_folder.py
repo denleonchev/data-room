@@ -15,6 +15,7 @@ from tests.contract.common.factories.users import UserFactory
 from tests.contract.common.helpers import (
     NODE_NOT_FOUND,
     UNAUTHORIZED,
+    build_name_conflict,
     build_session_headers,
     get_as_user,
     post_as_user,
@@ -29,14 +30,6 @@ def create_folder(
     return post_as_user(
         api_client, user, "/folders", {"parentId": parent_id, "name": name}
     )
-
-
-def build_name_conflict(name: str) -> dict[str, int | str]:
-    return {
-        "statusCode": 409,
-        "message": f'A file or folder named "{name}" already exists here',
-        "error": "NodeNameConflictError",
-    }
 
 
 def seed_folder_at_depth(owner: User, depth: int) -> Node:

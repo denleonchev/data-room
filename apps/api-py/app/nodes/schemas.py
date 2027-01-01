@@ -34,6 +34,10 @@ class CreateFolderDto(ApiSchema):
     name: NodeName
 
 
+class UpdateNodeDto(ApiSchema):
+    name: NodeName
+
+
 class ListNodesQueryDto(ApiSchema):
     parent_id: str | None = Field(default=None, min_length=1)
 
