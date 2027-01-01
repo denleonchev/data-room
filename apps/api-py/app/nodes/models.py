@@ -50,3 +50,7 @@ class Node(Base):
     @property
     def ancestor_ids(self) -> list[str]:
         return [node_id for node_id in self.path.split("/") if node_id]
+
+    @property
+    def subtree_prefix(self) -> str:
+        return f"{self.path}{self.id}/"

@@ -1,13 +1,17 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db import SessionDep
 from app.nodes.models import FileStatus, Node, NodeType
+from app.nodes.stats import ChildStats, SubtreeStats
 
 ROOT_PATH = "/"
+
+folder_count = func.count().filter(Node.type == NodeType.FOLDER)
+file_count = func.count().filter(Node.type == NodeType.FILE)
 
 
 class NodeRepository:
@@ -56,3 +60,30 @@ class NodeRepository:
             )
         )
         await self.db_session.commit()
+
+    async def get_subtree_stats(self, node: Node) -> SubtreeStats:
+        result = await self.db_session.execute(
+            select(folder_count, file_count).where(
+                Node.path.like(f"{node.subtree_prefix}%")
+            )
+        )
+        folders, files = result.one()
+        return SubtreeStats(folders=folders, files=files)
+
+    async def get_child_stats(self, parent: Node) -> list[ChildStats]:
+        prefix = parent.subtree_prefix
+        child_id = func.split_part(func.substr(Node.path, len(prefix) + 1), "/", 1)
+        rows = await self.db_session.execute(
+            select(
+                child_id.label("child_id"),
+                folder_count,
+                file_count,
+                func.coalesce(func.sum(Node.size), 0),
+            )
+            .where(Node.path.like(f"{prefix}%"), Node.path != prefix)
+            .group_by("child_id")
+        )
+        return [
+            ChildStats(id=child_id, folders=folders, files=files, bytes=byte_count)
+            for child_id, folders, files, byte_count in rows
+        ]

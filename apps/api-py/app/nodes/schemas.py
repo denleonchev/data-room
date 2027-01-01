@@ -29,3 +29,15 @@ class ListNodesResponseDto(ApiSchema):
 class BreadcrumbDto(ApiSchema):
     id: str
     name: str
+
+
+class ChildStatsDto(ApiSchema):
+    id: str
+    folders: int
+    files: int
+    bytes: int
+
+
+class SubtreeStatsDto(ApiSchema):
+    folders: int
+    files: int
