@@ -5,9 +5,11 @@ from fastapi import APIRouter, Depends, Query
 from app.auth.current_user import CurrentUser
 from app.nodes.schemas import (
     BreadcrumbDto,
+    ChildStatsDto,
     ListNodesQueryDto,
     ListNodesResponseDto,
     NodeDto,
+    SubtreeStatsDto,
 )
 from app.nodes.service import NodeService
 
@@ -43,3 +45,23 @@ async def get_breadcrumb(
 ) -> list[BreadcrumbDto]:
     breadcrumb = await node_service.get_breadcrumb(current_user, node_id)
     return [BreadcrumbDto.model_validate(node) for node in breadcrumb]
+
+
+@router.get("/nodes/child-stats")
+async def get_child_stats(
+    current_user: CurrentUser,
+    query: Annotated[ListNodesQueryDto, Query()],
+    node_service: Annotated[NodeService, Depends()],
+) -> list[ChildStatsDto]:
+    child_stats = await node_service.get_child_stats(current_user, query.parent_id)
+    return [ChildStatsDto.model_validate(stats) for stats in child_stats]
+
+
+@router.get("/nodes/{node_id}/subtree-stats")
+async def get_subtree_stats(
+    node_id: str,
+    current_user: CurrentUser,
+    node_service: Annotated[NodeService, Depends()],
+) -> SubtreeStatsDto:
+    subtree_stats = await node_service.get_subtree_stats(current_user, node_id)
+    return SubtreeStatsDto.model_validate(subtree_stats)

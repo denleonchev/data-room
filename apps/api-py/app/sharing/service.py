@@ -4,6 +4,7 @@ from fastapi import Depends
 
 from app.auth.models import User
 from app.nodes.errors import NodeNotFoundError
+from app.nodes.models import Node
 from app.nodes.repository import NodeRepository
 from app.sharing.access import AccessibleNode, ViewerRole
 from app.sharing.repository import ShareRepository
@@ -17,6 +18,12 @@ class AccessService:
     ) -> None:
         self.node_repository = node_repository
         self.share_repository = share_repository
+
+    async def get_owned_node(self, user: User, node_id: str) -> Node:
+        node = await self.node_repository.find_node(node_id)
+        if node is None or node.owner_id != user.id:
+            raise NodeNotFoundError
+        return node
 
     async def get_accessible_node(self, user: User, node_id: str) -> AccessibleNode:
         node = await self.node_repository.find_node(node_id)

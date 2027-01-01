@@ -1,5 +1,4 @@
 import httpx2
-import pytest
 
 from app.auth.models import User
 from tests.contract.common.factories.nodes import (
@@ -10,8 +9,6 @@ from tests.contract.common.factories.nodes import (
 from tests.contract.common.factories.shares import RestrictedShareFactory
 from tests.contract.common.factories.users import UserFactory
 from tests.contract.common.helpers import NODE_NOT_FOUND, UNAUTHORIZED, get_as_user
-
-pytestmark = pytest.mark.python_pending
 
 
 def get_subtree_stats(
