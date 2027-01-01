@@ -1,7 +1,6 @@
 from datetime import datetime, timedelta
 
 import httpx2
-import pytest
 
 from app.nodes.models import FileStatus
 from tests.contract.common.factories.base import get_utc_now
@@ -16,8 +15,6 @@ from tests.contract.common.factories.shares import (
 )
 from tests.contract.common.factories.users import UserFactory
 from tests.contract.common.helpers import UNAUTHORIZED, get_as_user
-
-pytestmark = pytest.mark.python_pending
 
 NODE_NOT_FOUND = {
     "statusCode": 404,

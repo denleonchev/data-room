@@ -46,3 +46,7 @@ class Node(Base):
     updated_at: Mapped[datetime] = mapped_column(
         "updatedAt", default=get_utc_now, onupdate=get_utc_now
     )
+
+    @property
+    def ancestor_ids(self) -> list[str]:
+        return [node_id for node_id in self.path.split("/") if node_id]
