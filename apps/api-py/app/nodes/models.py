@@ -1,4 +1,5 @@
-from datetime import datetime
+import uuid
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from sqlalchemy import Enum, ForeignKey
@@ -18,10 +19,19 @@ class FileStatus(StrEnum):
     READY = "READY"
 
 
+def generate_id() -> str:
+    return str(uuid.uuid7())
+
+
+def get_utc_now() -> datetime:
+    # The columns have no time zone, and asyncpg rejects an aware datetime for them.
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
 class Node(Base):
     __tablename__ = "node"
 
-    id: Mapped[str] = mapped_column(primary_key=True)
+    id: Mapped[str] = mapped_column(primary_key=True, default=generate_id)
     type: Mapped[NodeType] = mapped_column(Enum(NodeType, name="NodeType"))
     name: Mapped[str]
     owner_id: Mapped[str] = mapped_column("ownerId", ForeignKey(User.id))
@@ -33,5 +43,7 @@ class Node(Base):
     status: Mapped[FileStatus | None] = mapped_column(
         Enum(FileStatus, name="FileStatus")
     )
-    created_at: Mapped[datetime] = mapped_column("createdAt")
-    updated_at: Mapped[datetime] = mapped_column("updatedAt")
+    created_at: Mapped[datetime] = mapped_column("createdAt", default=get_utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        "updatedAt", default=get_utc_now, onupdate=get_utc_now
+    )

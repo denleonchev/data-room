@@ -2,7 +2,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import httpx2
-import pytest
 
 from tests.contract.common.factories.nodes import RootNodeFactory
 from tests.contract.common.factories.users import UserFactory
@@ -11,8 +10,6 @@ from tests.contract.common.helpers import (
     build_session_headers,
     get_as_user,
 )
-
-pytestmark = pytest.mark.python_pending
 
 
 def test_first_request_creates_the_data_room(api_client: httpx2.Client) -> None:
