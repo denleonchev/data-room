@@ -11,6 +11,7 @@ const PYTHON_ROUTES: RegExp[] = [
   /^GET \/nodes\/[^/]+\/subtree-stats$/,
   /^POST \/folders$/,
   /^PATCH \/nodes\/[^/]+$/,
+  /^DELETE \/nodes\/[^/]+$/,
 ];
 
 export function getApiUrl(path: string, method = "GET"): string {
