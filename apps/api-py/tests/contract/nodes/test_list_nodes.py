@@ -14,13 +14,7 @@ from tests.contract.common.factories.shares import (
     RestrictedShareFactory,
 )
 from tests.contract.common.factories.users import UserFactory
-from tests.contract.common.helpers import UNAUTHORIZED, get_as_user
-
-NODE_NOT_FOUND = {
-    "statusCode": 404,
-    "message": "Node not found",
-    "error": "NodeNotFoundError",
-}
+from tests.contract.common.helpers import NODE_NOT_FOUND, UNAUTHORIZED, get_as_user
 
 
 def get_node_names(response: httpx2.Response) -> list[str]:

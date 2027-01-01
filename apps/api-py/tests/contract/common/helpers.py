@@ -12,6 +12,11 @@ from tests.contract.common.factories.users import UserSessionFactory
 SESSION_COOKIE_NAME = "better-auth.session_token"
 
 UNAUTHORIZED = {"statusCode": 401, "message": "Unauthorized"}
+NODE_NOT_FOUND = {
+    "statusCode": 404,
+    "message": "Node not found",
+    "error": "NodeNotFoundError",
+}
 
 
 def sign_session_token(token: str, secret: str) -> str:
