@@ -71,6 +71,9 @@ jobs:
       BASE_URL: http://localhost:4000
       BETTER_AUTH_SECRET: contract-tests-secret-at-least-32-chars
       TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      SUPABASE_URL: http://localhost:54321
+      SUPABASE_SERVICE_ROLE_KEY: contract-tests
+      SUPABASE_STORAGE_BUCKET: test-bucket
     steps:
       - uses: actions/checkout@v4
 
@@ -100,9 +103,6 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
           CORS_ORIGIN: http://localhost:5173
           BETTER_AUTH_URL: http://localhost:4000
-          SUPABASE_URL: http://localhost:54321
-          SUPABASE_SERVICE_ROLE_KEY: contract-tests
-          SUPABASE_STORAGE_BUCKET: contract-tests
         run: |
           pnpm --filter @data-room/shared build
           pnpm --filter @data-room/api build

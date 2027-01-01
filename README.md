@@ -156,7 +156,7 @@ Needs [uv](https://docs.astral.sh/uv/); it installs Python 3.14 if missing.
 
 ```bash
 cd apps/api-py
-cp .env.example .env                      # fill in DATABASE_URL
+cp .env.example .env                      # fill in DB/Supabase/auth values
 uv sync                                   # deps into .venv
 uv run uvicorn app.main:app --reload      # http://localhost:8000/health
 
