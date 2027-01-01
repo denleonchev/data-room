@@ -1,0 +1,2 @@
+class DataRoomMissingError(Exception):
+    pass
