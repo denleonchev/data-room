@@ -47,7 +47,7 @@ class NodeService:
     async def list_nodes(self, user: User, parent_id: str | None) -> NodeListing:
         if parent_id is None:
             data_room = await self.get_or_create_data_room(user.id)
-            parent = AccessibleNode(data_room, ViewerRole.OWNER)
+            parent = AccessibleNode(data_room, ViewerRole.OWNER, [data_room.id])
         else:
             parent = await self.access_service.get_accessible_node(user, parent_id)
 
@@ -56,3 +56,13 @@ class NodeService:
         )
         children = await self.repository.find_children(parent.node.id)
         return NodeListing(children, parent.viewer_role)
+
+    async def get_breadcrumb(self, user: User, node_id: str) -> list[Node]:
+        accessible = await self.access_service.get_accessible_node(user, node_id)
+        nodes = await self.repository.find_nodes(accessible.breadcrumb_ids)
+        nodes_by_id = {node.id: node for node in nodes}
+        return [
+            nodes_by_id[breadcrumb_id]
+            for breadcrumb_id in accessible.breadcrumb_ids
+            if breadcrumb_id in nodes_by_id
+        ]

@@ -22,12 +22,15 @@ class AccessService:
         node = await self.node_repository.find_node(node_id)
         if node is None:
             raise NodeNotFoundError
-        if node.owner_id == user.id:
-            return AccessibleNode(node, ViewerRole.OWNER)
 
-        has_access = await self.share_repository.has_restricted_share(
-            [*node.ancestor_ids, node.id], user.email.strip().lower()
+        path_ids = [*node.ancestor_ids, node.id]
+        if node.owner_id == user.id:
+            return AccessibleNode(node, ViewerRole.OWNER, path_ids)
+
+        shared_node_ids = await self.share_repository.find_shared_node_ids(
+            path_ids, user.email.strip().lower()
         )
-        if not has_access:
+        if not shared_node_ids:
             raise NodeNotFoundError
-        return AccessibleNode(node, ViewerRole.VIEWER)
+        topmost_shared_index = min(map(path_ids.index, shared_node_ids))
+        return AccessibleNode(node, ViewerRole.VIEWER, path_ids[topmost_shared_index:])
