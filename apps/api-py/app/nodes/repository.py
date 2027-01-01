@@ -65,6 +65,19 @@ class NodeRepository:
         )
         await self.db_session.commit()
 
+    async def delete_node(self, node: Node) -> None:
+        await self.db_session.delete(node)
+        await self.db_session.commit()
+
+    async def find_storage_keys_inside(self, folder: Node) -> Sequence[str]:
+        storage_keys = await self.db_session.scalars(
+            select(Node.storage_key).where(
+                Node.path.like(f"{folder.subtree_prefix}%"),
+                Node.storage_key.is_not(None),
+            )
+        )
+        return [storage_key for storage_key in storage_keys if storage_key]
+
     async def find_children(self, parent_id: str) -> Sequence[Node]:
         children = await self.db_session.scalars(
             select(Node)

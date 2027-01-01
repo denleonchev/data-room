@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -21,6 +22,10 @@ from app.nodes.repository import NodeRepository
 from app.nodes.stats import ChildStats, SubtreeStats
 from app.sharing.access import AccessibleNode, ViewerRole
 from app.sharing.service import AccessService
+from app.storage.client import StorageClient
+from app.storage.errors import StorageError
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_DATA_ROOM_NAME = "My Data Room"
 ABANDONED_UPLOAD_AGE = timedelta(days=1)
@@ -59,9 +64,11 @@ class NodeService:
         self,
         repository: Annotated[NodeRepository, Depends()],
         access_service: Annotated[AccessService, Depends()],
+        storage_client: Annotated[StorageClient, Depends()],
     ) -> None:
         self.repository = repository
         self.access_service = access_service
+        self.storage_client = storage_client
 
     async def get_or_create_data_room(self, user_id: str) -> Node:
         data_room = await self.repository.find_root_node(user_id)
@@ -157,3 +164,26 @@ class NodeService:
 
         with translate_name_conflict(node.name):
             await self.repository.move_node(node, destination)
+
+    async def delete_node(self, user: User, node_id: str) -> None:
+        node = await self.access_service.get_owned_node(user, node_id)
+        if node.parent_id is None:
+            raise RootNodeError("deleted")
+
+        storage_keys = await self.find_storage_keys(node)
+        await self.repository.delete_node(node)
+        if storage_keys:
+            await self.delete_stored_files(node_id, storage_keys)
+
+    async def find_storage_keys(self, node: Node) -> Sequence[str]:
+        if node.type == NodeType.FOLDER:
+            return await self.repository.find_storage_keys_inside(node)
+        return [node.storage_key] if node.storage_key else []
+
+    async def delete_stored_files(
+        self, node_id: str, storage_keys: Sequence[str]
+    ) -> None:
+        try:
+            await self.storage_client.delete_objects(storage_keys)
+        except StorageError as error:
+            logger.warning("storage cleanup failed for node %s: %r", node_id, error)

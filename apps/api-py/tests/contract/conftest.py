@@ -1,11 +1,13 @@
 import os
 from collections.abc import Iterator
+from urllib.parse import urlsplit
 
 import httpx2
 import pytest
 from sqlalchemy import create_engine, text
 
 from tests.contract.common.factories.base import db_session
+from tests.storage_stub import StorageStub
 
 
 @pytest.fixture(scope="session")
@@ -32,3 +34,15 @@ def truncate_tables() -> Iterator[None]:
     db_session.execute(text('TRUNCATE "user" CASCADE'))
     db_session.commit()
     db_session.remove()
+
+
+@pytest.fixture(scope="session")
+def running_storage_stub() -> Iterator[StorageStub]:
+    with StorageStub(urlsplit(os.environ["SUPABASE_URL"]).port or 0) as stub:
+        yield stub
+
+
+@pytest.fixture
+def storage_stub(running_storage_stub: StorageStub) -> StorageStub:
+    running_storage_stub.reset()
+    return running_storage_stub

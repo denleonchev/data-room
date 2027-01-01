@@ -90,3 +90,12 @@ async def update_node(
         current_user, node_id, body.name, body.parent_id
     )
     return NodeDto.model_validate(node)
+
+
+@router.delete("/nodes/{node_id}", status_code=204)
+async def delete_node(
+    node_id: str,
+    current_user: CurrentUser,
+    node_service: Annotated[NodeService, Depends()],
+) -> None:
+    await node_service.delete_node(current_user, node_id)
