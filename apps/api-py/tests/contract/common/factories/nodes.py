@@ -13,6 +13,8 @@ from app.nodes.models import FileStatus, Node, NodeType
 from tests.contract.common.factories.base import db_session, generate_id, get_utc_now
 from tests.contract.common.factories.users import UserFactory
 
+MAX_TREE_DEPTH = 32
+
 
 class ParentParams(Protocol):
     parent: Node
@@ -75,3 +77,10 @@ class FileFactory(FolderFactory):
     mime_type = "application/pdf"
     storage_key = SelfAttribute("id")
     status = FileStatus.READY
+
+
+def seed_folder_at_depth(data_room: Node, depth: int) -> Node:
+    folder = data_room
+    for _ in range(depth):
+        folder = FolderFactory(parent=folder)
+    return folder

@@ -86,5 +86,7 @@ async def update_node(
     current_user: CurrentUser,
     node_service: Annotated[NodeService, Depends()],
 ) -> NodeDto:
-    node = await node_service.rename_node(current_user, node_id, body.name)
+    node = await node_service.update_node(
+        current_user, node_id, body.name, body.parent_id
+    )
     return NodeDto.model_validate(node)

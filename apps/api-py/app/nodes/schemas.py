@@ -1,6 +1,6 @@
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.nodes.models import FileStatus, NodeType
 from app.schemas import ApiSchema, UtcDatetime
@@ -35,7 +35,14 @@ class CreateFolderDto(ApiSchema):
 
 
 class UpdateNodeDto(ApiSchema):
-    name: NodeName
+    name: NodeName | None = None
+    parent_id: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def check_has_changes(self) -> Self:
+        if self.name is None and self.parent_id is None:
+            raise ValueError("Provide a name or a destination folder")
+        return self
 
 
 class ListNodesQueryDto(ApiSchema):

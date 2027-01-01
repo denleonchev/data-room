@@ -2,8 +2,10 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 from app.nodes.errors import (
+    NodeMoveIntoOwnSubtreeError,
     NodeNameConflictError,
     NodeNotFoundError,
+    RootNodeError,
     TreeTooDeepError,
 )
 
@@ -11,6 +13,8 @@ STATUS_CODES: dict[type[Exception], int] = {
     NodeNotFoundError: 404,
     NodeNameConflictError: 409,
     TreeTooDeepError: 400,
+    RootNodeError: 400,
+    NodeMoveIntoOwnSubtreeError: 400,
 }
 
 

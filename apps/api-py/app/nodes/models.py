@@ -55,3 +55,6 @@ class Node(Base):
     @property
     def subtree_prefix(self) -> str:
         return f"{self.path}{self.id}/"
+
+    def contains(self, node: Node) -> bool:
+        return node.path.startswith(self.subtree_prefix)
