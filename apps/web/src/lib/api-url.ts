@@ -7,6 +7,8 @@ const PYTHON_ROUTES: RegExp[] = [
   /^\/data-room$/,
   /^\/nodes$/,
   /^\/nodes\/[^/]+\/breadcrumb$/,
+  /^\/nodes\/child-stats$/,
+  /^\/nodes\/[^/]+\/subtree-stats$/,
 ];
 
 export function getApiUrl(path: string): string {
