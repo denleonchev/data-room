@@ -6,6 +6,7 @@ from app.auth.current_user import CurrentUser
 from app.nodes.schemas import (
     BreadcrumbDto,
     ChildStatsDto,
+    CreateFolderDto,
     ListNodesQueryDto,
     ListNodesResponseDto,
     NodeDto,
@@ -65,3 +66,13 @@ async def get_subtree_stats(
 ) -> SubtreeStatsDto:
     subtree_stats = await node_service.get_subtree_stats(current_user, node_id)
     return SubtreeStatsDto.model_validate(subtree_stats)
+
+
+@router.post("/folders", status_code=201)
+async def create_folder(
+    body: CreateFolderDto,
+    current_user: CurrentUser,
+    node_service: Annotated[NodeService, Depends()],
+) -> NodeDto:
+    folder = await node_service.create_folder(current_user, body.parent_id, body.name)
+    return NodeDto.model_validate(folder)

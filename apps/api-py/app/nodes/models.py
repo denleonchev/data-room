@@ -24,7 +24,8 @@ def generate_id() -> str:
 
 
 def get_utc_now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
+    return now.replace(microsecond=now.microsecond // 1000 * 1000)
 
 
 class Node(Base):

@@ -40,3 +40,9 @@ def get_as_user(
     params: dict[str, str] | None = None,
 ) -> httpx2.Response:
     return api_client.get(path, params=params, headers=build_session_headers(user))
+
+
+def post_as_user(
+    api_client: httpx2.Client, user: User, path: str, body: dict[str, str]
+) -> httpx2.Response:
+    return api_client.post(path, json=body, headers=build_session_headers(user))
