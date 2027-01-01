@@ -1,14 +1,15 @@
 # Data Room
 
 Virtual data room MVP — securely store, organize, and share documents for due
-diligence. Full-stack app: NestJS + Postgres/Prisma backend, React frontend.
+diligence. Full-stack app: NestJS + Postgres/Prisma backend, being ported to
+FastAPI route by route, React frontend.
 
 ## Live demo
 
 - Frontend: https://data.bonadev.xyz
 - Backend API: https://api.data.bonadev.xyz — health check:
   [`/health`](https://api.data.bonadev.xyz/health)
-- Python API (migration in progress): https://api-py.data.bonadev.xyz —
+- Python API (10 of 21 routes): https://api-py.data.bonadev.xyz —
   [`/health`](https://api-py.data.bonadev.xyz/health)
 
 ## Architecture
@@ -165,6 +166,80 @@ uv run pyright
 uv run pytest
 ```
 
+#### Migration status
+
+NestJS and Python serve the same HTTP contract. One pytest suite,
+[`apps/api-py/tests/contract`](apps/api-py/tests/contract), runs against either
+backend, so a route moves only when the same tests pass on both.
+
+| Domain        | Routes                                                                                                                                                                          | Nest | Python  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------- |
+| Health and me | `GET /health`, `GET /me`                                                                                                                                                        | yes  | yes     |
+| Nodes         | `GET /data-room`, `GET /nodes`, `GET /nodes/child-stats`, `GET /nodes/:id/breadcrumb`, `GET /nodes/:id/subtree-stats`, `POST /folders`, `PATCH /nodes/:id`, `DELETE /nodes/:id` | yes  | yes     |
+| Files         | `POST /files/upload-url`, `POST /files/:id/complete`, `GET /files/:id/download-url`                                                                                             | yes  | planned |
+| Shares        | `POST /shares`, `GET /shares`, `GET /shares/shared-with-me`, `DELETE /shares/:id`                                                                                               | yes  | planned |
+| Public links  | `GET /s/:token`, `GET /s/:token/nodes`, `GET /s/:token/nodes/:id/breadcrumb`, `GET /s/:token/files/:id/download-url`                                                            | yes  | planned |
+
+10 of 21 routes are on Python, not counting Better Auth's own `/api/auth/*`,
+which stays on NestJS until last. Tests written before their route is ported are
+marked `python_pending`.
+
+#### Run the contract suite against either backend
+
+From the repo root, after the setup above. The suite **truncates the database it
+runs on**, so give it a throwaway one:
+
+```bash
+docker run -d --rm --name contract-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17
+until docker exec contract-db pg_isready -h localhost; do sleep 1; done
+
+export DIRECT_URL=postgresql://postgres:postgres@localhost:5432/postgres
+export TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+export BETTER_AUTH_SECRET=contract-tests-secret-at-least-32-chars
+export CORS_ORIGIN=http://localhost:5173
+export SUPABASE_URL=http://localhost:54399
+export SUPABASE_SERVICE_ROLE_KEY=contract-tests
+export SUPABASE_STORAGE_BUCKET=test-bucket
+
+pnpm --filter @data-room/api exec prisma migrate deploy
+```
+
+NestJS on port 4000:
+
+```bash
+pnpm --filter @data-room/shared build && pnpm --filter @data-room/api build
+PORT=4000 DATABASE_URL=$DIRECT_URL BETTER_AUTH_URL=http://localhost:4000 \
+  node apps/api/dist/main &
+until curl -sf http://localhost:4000/health; do sleep 1; done
+
+(cd apps/api-py && BASE_URL=http://localhost:4000 uv run pytest tests/contract)
+```
+
+Python on port 8000:
+
+```bash
+(cd apps/api-py && DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/postgres \
+  uv run uvicorn app.main:app --port 8000) &
+until curl -sf http://localhost:8000/health; do sleep 1; done
+
+(cd apps/api-py && BASE_URL=http://localhost:8000 uv run pytest tests/contract -m "not python_pending")
+```
+
+The values are the ones CI uses
+([`ci.yml`](.github/workflows/ci.yml), job `contract`), except the ports. The API
+and the tests have to agree on them:
+
+- `BASE_URL` — the API under test
+- `TEST_DATABASE_URL` — the same database as the API's `DATABASE_URL`; the tests
+  seed it directly
+- `BETTER_AUTH_SECRET` — must equal the secret of the API under test: the tests
+  sign session cookies with it
+- `SUPABASE_URL` — the tests start a Storage stub on this port, so any free one
+  works
+- `SUPABASE_STORAGE_BUCKET` — `test-bucket`, the only bucket the stub knows;
+  `SUPABASE_SERVICE_ROLE_KEY` can be anything
+- `DIRECT_URL` — read by `prisma migrate deploy` only
+
 ## How it scales
 
 **Sharing already extends to per-user roles (viewer/editor) without remodeling.**
@@ -209,9 +284,10 @@ Built with Claude Code throughout, not just for scaffolding:
   (a file-rooted share 404ing the children query right after creation) was its
   logic, not caught on the first pass — found by the manual E2E script below and
   fixed in the same PR
-- Manual end-to-end verification in place of CI tests against Postgres (a
-  deliberate trade-off, not an oversight): disposable Playwright/tsx scripts run
-  against the real dev server and dev Supabase for every PR, cleaned up after
+- Manual end-to-end verification for every PR: disposable Playwright/tsx scripts
+  run against the real dev server and dev Supabase, cleaned up after. CI adds
+  the contract suite against Postgres on both backends, but only for the routes
+  already ported to Python — the rest still rely on the manual scripts
 - Hand-written Prisma migrations where `prisma migrate dev` needed an
   interactive shell it didn't have, verified afterward against the real schema
 - Documentation kept in sync with the code inside the same PRs, not as a
