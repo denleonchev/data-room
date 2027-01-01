@@ -152,7 +152,7 @@ anything beyond `/health`. Apply the schema with
 
 ### Python API (`apps/api-py`)
 
-Needs [uv](https://docs.astral.sh/uv/); it installs Python 3.12 if missing.
+Needs [uv](https://docs.astral.sh/uv/); it installs Python 3.14 if missing.
 
 ```bash
 cd apps/api-py
