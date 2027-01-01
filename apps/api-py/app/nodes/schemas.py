@@ -24,3 +24,8 @@ class ListNodesQueryDto(ApiSchema):
 class ListNodesResponseDto(ApiSchema):
     nodes: list[NodeDto]
     viewer_role: ViewerRole
+
+
+class BreadcrumbDto(ApiSchema):
+    id: str
+    name: str

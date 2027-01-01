@@ -3,7 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.auth.current_user import CurrentUser
-from app.nodes.schemas import ListNodesQueryDto, ListNodesResponseDto, NodeDto
+from app.nodes.schemas import (
+    BreadcrumbDto,
+    ListNodesQueryDto,
+    ListNodesResponseDto,
+    NodeDto,
+)
 from app.nodes.service import NodeService
 
 router = APIRouter()
@@ -28,3 +33,13 @@ async def list_nodes(
         nodes=[NodeDto.model_validate(node) for node in listing.nodes],
         viewer_role=listing.viewer_role,
     )
+
+
+@router.get("/nodes/{node_id}/breadcrumb")
+async def get_breadcrumb(
+    node_id: str,
+    current_user: CurrentUser,
+    node_service: Annotated[NodeService, Depends()],
+) -> list[BreadcrumbDto]:
+    breadcrumb = await node_service.get_breadcrumb(current_user, node_id)
+    return [BreadcrumbDto.model_validate(node) for node in breadcrumb]

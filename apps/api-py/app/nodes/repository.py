@@ -17,6 +17,10 @@ class NodeRepository:
     async def find_node(self, node_id: str) -> Node | None:
         return await self.db_session.get(Node, node_id)
 
+    async def find_nodes(self, node_ids: Sequence[str]) -> Sequence[Node]:
+        nodes = await self.db_session.scalars(select(Node).where(Node.id.in_(node_ids)))
+        return nodes.all()
+
     async def find_root_node(self, owner_id: str) -> Node | None:
         return await self.db_session.scalar(
             select(Node).where(Node.owner_id == owner_id, Node.parent_id.is_(None))

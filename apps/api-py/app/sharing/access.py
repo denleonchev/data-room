@@ -13,3 +13,4 @@ class ViewerRole(StrEnum):
 class AccessibleNode:
     node: Node
     viewer_role: ViewerRole
+    breadcrumb_ids: list[str]
