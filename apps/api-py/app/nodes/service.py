@@ -10,8 +10,10 @@ from sqlalchemy.exc import IntegrityError
 from app.auth.models import User
 from app.nodes.errors import (
     DataRoomMissingError,
+    NodeMoveIntoOwnSubtreeError,
     NodeNameConflictError,
     NodeNotFoundError,
+    RootNodeError,
     TreeTooDeepError,
 )
 from app.nodes.models import Node, NodeType, get_utc_now
@@ -29,6 +31,11 @@ NAME_CONSTRAINT = "node_parentId_name_key"
 def is_name_conflict(error: IntegrityError) -> bool:
     cause = error.orig.__cause__ if error.orig else None
     return getattr(cause, "constraint_name", None) == NAME_CONSTRAINT
+
+
+def check_depth_inside(folder: Node) -> None:
+    if len(folder.ancestor_ids) + 1 > MAX_TREE_DEPTH:
+        raise TreeTooDeepError
 
 
 @contextmanager
@@ -105,12 +112,15 @@ class NodeService:
         node = await self.access_service.get_owned_node(user, node_id)
         return await self.repository.get_subtree_stats(node)
 
-    async def create_folder(self, user: User, parent_id: str, name: str) -> Node:
-        parent = await self.access_service.get_owned_node(user, parent_id)
-        if parent.type == NodeType.FILE:
+    async def get_destination_folder(self, user: User, folder_id: str) -> Node:
+        folder = await self.access_service.get_owned_node(user, folder_id)
+        if folder.type == NodeType.FILE:
             raise NodeNotFoundError
-        if len(parent.ancestor_ids) + 1 > MAX_TREE_DEPTH:
-            raise TreeTooDeepError
+        return folder
+
+    async def create_folder(self, user: User, parent_id: str, name: str) -> Node:
+        parent = await self.get_destination_folder(user, parent_id)
+        check_depth_inside(parent)
 
         folder = Node(
             type=NodeType.FOLDER,
@@ -123,8 +133,27 @@ class NodeService:
             await self.repository.create_node(folder)
         return folder
 
-    async def rename_node(self, user: User, node_id: str, name: str) -> Node:
+    async def update_node(
+        self, user: User, node_id: str, name: str | None, parent_id: str | None
+    ) -> Node:
         node = await self.access_service.get_owned_node(user, node_id)
-        with translate_name_conflict(name):
-            await self.repository.rename_node(node, name)
+        if name is not None:
+            with translate_name_conflict(name):
+                await self.repository.rename_node(node, name)
+        if parent_id is not None:
+            await self.move_node(user, node, parent_id)
         return node
+
+    async def move_node(self, user: User, node: Node, destination_id: str) -> None:
+        if node.parent_id is None:
+            raise RootNodeError("moved")
+        if node.parent_id == destination_id:
+            return
+
+        destination = await self.get_destination_folder(user, destination_id)
+        if destination.id == node.id or node.contains(destination):
+            raise NodeMoveIntoOwnSubtreeError
+        check_depth_inside(destination)
+
+        with translate_name_conflict(node.name):
+            await self.repository.move_node(node, destination)

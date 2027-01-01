@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db import SessionDep
@@ -46,6 +46,23 @@ class NodeRepository:
 
     async def rename_node(self, node: Node, name: str) -> None:
         node.name = name
+        await self.db_session.commit()
+
+    async def move_node(self, node: Node, destination: Node) -> None:
+        old_prefix = node.subtree_prefix
+        node.parent_id = destination.id
+        node.path = destination.subtree_prefix
+        await self.db_session.execute(
+            update(Node)
+            .where(Node.path.like(f"{old_prefix}%"))
+            .values(
+                path=func.concat(
+                    node.subtree_prefix, func.substr(Node.path, len(old_prefix) + 1)
+                ),
+                updated_at=Node.updated_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
         await self.db_session.commit()
 
     async def find_children(self, parent_id: str) -> Sequence[Node]:

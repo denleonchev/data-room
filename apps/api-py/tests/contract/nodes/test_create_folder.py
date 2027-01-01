@@ -4,11 +4,12 @@ import httpx2
 import pytest
 
 from app.auth.models import User
-from app.nodes.models import Node
 from tests.contract.common.factories.nodes import (
+    MAX_TREE_DEPTH,
     FileFactory,
     FolderFactory,
     RootNodeFactory,
+    seed_folder_at_depth,
 )
 from tests.contract.common.factories.shares import RestrictedShareFactory
 from tests.contract.common.factories.users import UserFactory
@@ -21,8 +22,6 @@ from tests.contract.common.helpers import (
     post_as_user,
 )
 
-MAX_TREE_DEPTH = 32
-
 
 def create_folder(
     api_client: httpx2.Client, user: User, parent_id: str, name: str = "Legal"
@@ -30,13 +29,6 @@ def create_folder(
     return post_as_user(
         api_client, user, "/folders", {"parentId": parent_id, "name": name}
     )
-
-
-def seed_folder_at_depth(owner: User, depth: int) -> Node:
-    folder = RootNodeFactory(owner=owner)
-    for _ in range(depth):
-        folder = FolderFactory(parent=folder)
-    return folder
 
 
 def test_created_folder_is_returned_and_listed(api_client: httpx2.Client) -> None:
@@ -167,7 +159,7 @@ def test_only_one_of_concurrent_folders_with_the_same_name_is_created(
 
 def test_folder_can_be_created_at_the_depth_limit(api_client: httpx2.Client) -> None:
     user = UserFactory()
-    parent = seed_folder_at_depth(user, MAX_TREE_DEPTH - 1)
+    parent = seed_folder_at_depth(RootNodeFactory(owner=user), MAX_TREE_DEPTH - 1)
 
     response = create_folder(api_client, user, parent.id)
 
@@ -176,7 +168,7 @@ def test_folder_can_be_created_at_the_depth_limit(api_client: httpx2.Client) -> 
 
 def test_folder_past_the_depth_limit_is_400(api_client: httpx2.Client) -> None:
     user = UserFactory()
-    parent = seed_folder_at_depth(user, MAX_TREE_DEPTH)
+    parent = seed_folder_at_depth(RootNodeFactory(owner=user), MAX_TREE_DEPTH)
 
     response = create_folder(api_client, user, parent.id)
 
