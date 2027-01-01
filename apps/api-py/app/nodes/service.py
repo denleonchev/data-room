@@ -4,10 +4,16 @@ from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.exc import IntegrityError
 
 from app.auth.models import User
-from app.nodes.errors import DataRoomMissingError
-from app.nodes.models import Node, get_utc_now
+from app.nodes.errors import (
+    DataRoomMissingError,
+    NodeNameConflictError,
+    NodeNotFoundError,
+    TreeTooDeepError,
+)
+from app.nodes.models import Node, NodeType, get_utc_now
 from app.nodes.repository import NodeRepository
 from app.nodes.stats import ChildStats, SubtreeStats
 from app.sharing.access import AccessibleNode, ViewerRole
@@ -15,6 +21,13 @@ from app.sharing.service import AccessService
 
 DEFAULT_DATA_ROOM_NAME = "My Data Room"
 ABANDONED_UPLOAD_AGE = timedelta(days=1)
+MAX_TREE_DEPTH = 32
+NAME_CONSTRAINT = "node_parentId_name_key"
+
+
+def is_name_conflict(error: IntegrityError) -> bool:
+    cause = error.orig.__cause__ if error.orig else None
+    return getattr(cause, "constraint_name", None) == NAME_CONSTRAINT
 
 
 @dataclass(frozen=True)
@@ -80,3 +93,25 @@ class NodeService:
     async def get_subtree_stats(self, user: User, node_id: str) -> SubtreeStats:
         node = await self.access_service.get_owned_node(user, node_id)
         return await self.repository.get_subtree_stats(node)
+
+    async def create_folder(self, user: User, parent_id: str, name: str) -> Node:
+        parent = await self.access_service.get_owned_node(user, parent_id)
+        if parent.type == NodeType.FILE:
+            raise NodeNotFoundError
+        if len(parent.ancestor_ids) + 1 > MAX_TREE_DEPTH:
+            raise TreeTooDeepError
+
+        folder = Node(
+            type=NodeType.FOLDER,
+            name=name,
+            owner_id=user.id,
+            parent_id=parent.id,
+            path=parent.subtree_prefix,
+        )
+        try:
+            await self.repository.create_node(folder)
+        except IntegrityError as error:
+            if is_name_conflict(error):
+                raise NodeNameConflictError(name) from error
+            raise
+        return folder
