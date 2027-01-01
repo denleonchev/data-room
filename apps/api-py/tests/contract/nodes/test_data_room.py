@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 import httpx2
 import pytest
@@ -41,6 +42,20 @@ def test_existing_data_room_is_returned(api_client: httpx2.Client) -> None:
     assert response.status_code == 200
     assert response.json()["id"] == data_room.id
     assert response.json()["name"] == "Renamed room"
+
+
+def test_timestamps_are_utc_with_milliseconds(api_client: httpx2.Client) -> None:
+    user = UserFactory()
+    RootNodeFactory(
+        owner=user,
+        created_at=datetime(2026, 1, 2, 3, 4, 5),
+        updated_at=datetime(2026, 1, 2, 3, 4, 5, 678000),
+    )
+
+    data_room = get_as_user(api_client, user, "/data-room").json()
+
+    assert data_room["createdAt"] == "2026-01-02T03:04:05.000Z"
+    assert data_room["updatedAt"] == "2026-01-02T03:04:05.678Z"
 
 
 def test_concurrent_first_requests_get_the_same_data_room(
