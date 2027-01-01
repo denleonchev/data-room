@@ -21,8 +21,6 @@ engine = create_async_engine(
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
-    # Reading an attribute expired by a commit would need a query, which async
-    # SQLAlchemy can't run implicitly.
     async with AsyncSession(engine, expire_on_commit=False) as session:
         yield session
 

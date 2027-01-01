@@ -24,7 +24,6 @@ def generate_id() -> str:
 
 
 def get_utc_now() -> datetime:
-    # The columns have no time zone, and asyncpg rejects an aware datetime for them.
     return datetime.now(UTC).replace(tzinfo=None)
 
 
