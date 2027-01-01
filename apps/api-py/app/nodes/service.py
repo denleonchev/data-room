@@ -1,17 +1,35 @@
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends
 
+from app.auth.models import User
 from app.nodes.errors import DataRoomMissingError
-from app.nodes.models import Node
+from app.nodes.models import Node, get_utc_now
 from app.nodes.repository import NodeRepository
+from app.sharing.access import AccessibleNode, ViewerRole
+from app.sharing.service import AccessService
 
 DEFAULT_DATA_ROOM_NAME = "My Data Room"
+ABANDONED_UPLOAD_AGE = timedelta(days=1)
+
+
+@dataclass(frozen=True)
+class NodeListing:
+    nodes: Sequence[Node]
+    viewer_role: ViewerRole
 
 
 class NodeService:
-    def __init__(self, repository: Annotated[NodeRepository, Depends()]) -> None:
+    def __init__(
+        self,
+        repository: Annotated[NodeRepository, Depends()],
+        access_service: Annotated[AccessService, Depends()],
+    ) -> None:
         self.repository = repository
+        self.access_service = access_service
 
     async def get_or_create_data_room(self, user_id: str) -> Node:
         data_room = await self.repository.find_root_node(user_id)
@@ -25,3 +43,16 @@ class NodeService:
         if data_room is None:
             raise DataRoomMissingError
         return data_room
+
+    async def list_nodes(self, user: User, parent_id: str | None) -> NodeListing:
+        if parent_id is None:
+            data_room = await self.get_or_create_data_room(user.id)
+            parent = AccessibleNode(data_room, ViewerRole.OWNER)
+        else:
+            parent = await self.access_service.get_accessible_node(user, parent_id)
+
+        await self.repository.delete_pending_uploads(
+            parent.node.id, created_before=get_utc_now() - ABANDONED_UPLOAD_AGE
+        )
+        children = await self.repository.find_children(parent.node.id)
+        return NodeListing(children, parent.viewer_role)

@@ -1,5 +1,8 @@
+from pydantic import Field
+
 from app.nodes.models import FileStatus, NodeType
 from app.schemas import ApiSchema, UtcDatetime
+from app.sharing.access import ViewerRole
 
 
 class NodeDto(ApiSchema):
@@ -12,3 +15,12 @@ class NodeDto(ApiSchema):
     status: FileStatus | None
     created_at: UtcDatetime
     updated_at: UtcDatetime
+
+
+class ListNodesQueryDto(ApiSchema):
+    parent_id: str | None = Field(default=None, min_length=1)
+
+
+class ListNodesResponseDto(ApiSchema):
+    nodes: list[NodeDto]
+    viewer_role: ViewerRole
