@@ -3,17 +3,18 @@ const PYTHON_API_URL = import.meta.env.VITE_API_PY_URL;
 
 // Routes already moved to the Python API; everything else stays on NestJS.
 const PYTHON_ROUTES: RegExp[] = [
-  /^\/me$/,
-  /^\/data-room$/,
-  /^\/nodes$/,
-  /^\/nodes\/[^/]+\/breadcrumb$/,
-  /^\/nodes\/child-stats$/,
-  /^\/nodes\/[^/]+\/subtree-stats$/,
-  /^\/folders$/,
+  /^GET \/me$/,
+  /^GET \/data-room$/,
+  /^GET \/nodes$/,
+  /^GET \/nodes\/[^/]+\/breadcrumb$/,
+  /^GET \/nodes\/child-stats$/,
+  /^GET \/nodes\/[^/]+\/subtree-stats$/,
+  /^POST \/folders$/,
+  /^PATCH \/nodes\/[^/]+$/,
 ];
 
-export function getApiUrl(path: string): string {
-  const pathname = path.split("?")[0];
-  const isOnPython = PYTHON_ROUTES.some((route) => route.test(pathname));
+export function getApiUrl(path: string, method = "GET"): string {
+  const route = `${method} ${path.split("?")[0]}`;
+  const isOnPython = PYTHON_ROUTES.some((pattern) => pattern.test(route));
   return `${isOnPython ? PYTHON_API_URL : NEST_API_URL}${path}`;
 }
