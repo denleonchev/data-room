@@ -60,3 +60,7 @@ def build_name_conflict(name: str) -> dict[str, int | str]:
         "message": f'A file or folder named "{name}" already exists here',
         "error": "NodeNameConflictError",
     }
+
+
+def delete_as_user(api_client: httpx2.Client, user: User, path: str) -> httpx2.Response:
+    return api_client.delete(path, headers=build_session_headers(user))

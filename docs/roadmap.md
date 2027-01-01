@@ -334,9 +334,9 @@ checks it, and a contract test runs against both APIs. Nothing else changes.
   `/nodes/:id/breadcrumb`, `/nodes/:id/subtree-stats`, and the access rules
   they share.
 - **S13 · Nodes write** — `POST /folders`, `PATCH /nodes/:id`,
-  `DELETE /nodes/:id`.
+  `DELETE /nodes/:id`. Brings the Storage client, stubbed in CI.
 - **S14 · Files** — `POST /files/upload-url`, `POST /files/:id/complete`,
-  `GET /files/:id/download-url`. Brings the Storage client, stubbed in CI.
+  `GET /files/:id/download-url`.
 - **S15 · Shares** — `POST`/`GET`/`DELETE /shares`, `GET /shares/shared-with-me`.
 - **S16 · Public shares** — `GET /s/:token` and its `nodes`, `breadcrumb` and
   `download-url` routes.
