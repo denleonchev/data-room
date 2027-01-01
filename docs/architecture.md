@@ -112,8 +112,8 @@ reason the instance sits there.
 - **One contract.** Python reproduces NestJS's paths, JSON shapes, status codes
   and error bodies exactly — the frontend must not notice which API answered.
 
-**Contract tests prove it.** Black-box HTTP tests (pytest + httpx) whose only
-input is `BASE_URL` run in CI as a matrix against both APIs, on a Postgres
+**Contract tests prove it.** Black-box HTTP tests (pytest + httpx), pointed at
+an API by `BASE_URL`, run in CI as a matrix against both APIs, on a Postgres
 service container with Prisma's migrations applied. Fixtures seed through the
 Python models — which also catches a model drifting from the Prisma schema —
 and sign session cookies with a test secret, so tests don't depend on where
@@ -288,10 +288,10 @@ workflow. CI stays a separate workflow either way. Both sides must rebuild when
     old API container is replaced — a failed migration aborts the deploy with
     the old one still serving.
 - **CI**: a GitHub Actions workflow (`pnpm install` → build → typecheck → lint →
-  tests) runs on every PR. The tests are unit tests over dependency-free code —
-  name rules, path arithmetic — so CI needs no database. Tests that need a real
-  Postgres arrive with the sharing rules, where a silent mistake shows someone
-  else's documents and is worth a service container. Even solo, work happens
+  tests) runs on every PR. These are unit tests over dependency-free code —
+  name rules, path arithmetic — and need no database; the
+  [contract tests](#python-api-migration-in-progress) run in the same workflow
+  against a Postgres service container. Even solo, work happens
   through PRs into `main` with branch protection requiring this check to pass —
   catches breakage before it reaches `main`, where Vercel and the deploy workflow
   would otherwise ship it immediately.
