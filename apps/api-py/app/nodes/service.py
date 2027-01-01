@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Annotated
@@ -28,6 +29,16 @@ NAME_CONSTRAINT = "node_parentId_name_key"
 def is_name_conflict(error: IntegrityError) -> bool:
     cause = error.orig.__cause__ if error.orig else None
     return getattr(cause, "constraint_name", None) == NAME_CONSTRAINT
+
+
+@contextmanager
+def translate_name_conflict(name: str) -> Generator[None]:
+    try:
+        yield
+    except IntegrityError as error:
+        if is_name_conflict(error):
+            raise NodeNameConflictError(name) from error
+        raise
 
 
 @dataclass(frozen=True)
@@ -108,10 +119,12 @@ class NodeService:
             parent_id=parent.id,
             path=parent.subtree_prefix,
         )
-        try:
+        with translate_name_conflict(name):
             await self.repository.create_node(folder)
-        except IntegrityError as error:
-            if is_name_conflict(error):
-                raise NodeNameConflictError(name) from error
-            raise
         return folder
+
+    async def rename_node(self, user: User, node_id: str, name: str) -> Node:
+        node = await self.access_service.get_owned_node(user, node_id)
+        with translate_name_conflict(name):
+            await self.repository.rename_node(node, name)
+        return node
